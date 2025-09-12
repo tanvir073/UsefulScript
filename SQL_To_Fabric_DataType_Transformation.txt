@@ -1,0 +1,11 @@
+SELECT 
+').withColumn("'+COLUMN_NAME+'",col("'+COLUMN_NAME+'").cast('+
+CASE WHEN DATA_TYPE LIKE '%int%' THEN 'IntegerType()'
+WHEN DATA_TYPE LIKE '%date%' THEN 'DateType()'
+WHEN DATA_TYPE LIKE '%decimal%' OR DATA_TYPE LIKE '%flot%' THEN 'DecimalType(38,18)'
++')'
+END 
+,*
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA='mercuri_timelog'
+AND TABLE_NAME = 'Industry'

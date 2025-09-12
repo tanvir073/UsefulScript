@@ -1,0 +1,57 @@
+CREATE VIEW dbo.vDatabaseObjectDependency
+AS 
+	SELECT 
+		O.[EntityDatabaseName]
+	   ,O.[EntityType]
+	   ,O.EntritySchemaId
+	   ,O.EntrityId
+	   ,O.EntritySchemaName
+		,O.EntrityName AS [EntityName]
+	   ,D.[ParentEntityDatabaseName]
+	   ,O1.[EntityType] AS [ParentEntityType]
+	   ,O1.EntritySchemaId AS ParentEntritySchemaId
+	   ,D.referenced_id AS [ParentEntityId]
+	   ,D.referenced_schema_name AS ParentEntritySchemaName
+	   ,D.referenced_entity_name AS [ParentEntityName]
+	FROM (
+	SELECT 
+		DB_NAME() AS [EntityDatabaseName]
+		,schema_id AS EntritySchemaId
+		,SCHEMA_NAME(schema_id) AS EntritySchemaName
+		,object_id AS EntrityId
+		,name AS EntrityName
+		,type_desc AS [EntityType]
+	FROM sys.objects
+	) O
+	LEFT JOIN
+	(
+		select *,DB_NAME() AS [EntityDatabaseName],COALESCE(referenced_database_name,DB_NAME()) AS [ParentEntityDatabaseName] from sys.sql_expression_dependencies
+		
+	) D
+		ON D.referencing_id = O.EntrityId
+		AND D.EntityDatabaseName = O.EntityDatabaseName
+	LEFT JOIN (
+	SELECT 
+		DB_NAME() AS [EntityDatabaseName]
+		,schema_id AS EntritySchemaId
+		,SCHEMA_NAME(schema_id) AS EntritySchemaName
+		,object_id AS EntrityId
+		,name AS EntrityName
+		,type_desc AS [EntityType]
+	FROM sys.objects
+	)  O1
+		ON D.referenced_schema_name = O1.EntritySchemaName
+		AND D.referenced_entity_name=O1.EntrityName
+		AND D.ParentEntityDatabaseName = O1.EntityDatabaseName
+		AND O1.EntityType IN ('VIEW', 'USER_TABLE')
+	--WHERE O.EntityType IN ('VIEW', 'USER_TABLE')
+
+GO
+
+
+SELECT *
+FROM dbo.vDatabaseObjectDependency
+WHERE ParentEntityName='SlotAssignments'
+AND ParentEntritySchemaName='data'
+AND OBJECT_DEFINITION(EntrityId) LIKE '%SubSegment%'
+ORDER BY ParentEntritySchemaName,EntritySchemaName,EntityName
